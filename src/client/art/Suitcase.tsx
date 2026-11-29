@@ -1,5 +1,12 @@
 import type { StickerId } from '../../shared/stickers';
 import { StickerShape } from './stickers';
+import {
+  FRONT_SIZE,
+  SIDE_SIZE,
+  SLOTS,
+  SUITCASE_BOX,
+  visibleStickers,
+} from './suitcaseSlots';
 
 export type Mood = 'idle' | 'happy' | 'oops' | 'cheer' | 'sleepy';
 
@@ -11,19 +18,11 @@ type Props = {
   beat?: number | string;
   /** Sticker that just arrived; it slaps on with an animation. */
   fresh?: StickerId | null;
+  /** Slap the fresh sticker on at once (it just flew in) instead of after a beat. */
+  slapNow?: boolean;
   label?: string;
   className?: string;
 };
-
-// Sticker slots on the front and side faces, clear of the face and straps.
-const SLOTS: readonly [number, number, number][] = [
-  [27, 35, -12],
-  [91, 37, 9],
-  [27, 83, 7],
-  [91, 82, -9],
-  [104, 52, 4],
-  [104, 74, -6],
-];
 
 const Eyes = ({ mood }: { mood: Mood }) => {
   if (mood === 'happy' || mood === 'cheer') {
@@ -97,15 +96,16 @@ export const Suitcase = ({
   stickers = [],
   beat,
   fresh = null,
+  slapNow = false,
   label,
   className = '',
 }: Props) => {
-  const shown = stickers.slice(-SLOTS.length);
+  const shown = visibleStickers(stickers, fresh);
   return (
     <svg
       width={size}
-      height={(size * 112) / 120}
-      viewBox="0 0 120 112"
+      height={(size * SUITCASE_BOX.height) / SUITCASE_BOX.width}
+      viewBox={`0 0 ${SUITCASE_BOX.width} ${SUITCASE_BOX.height}`}
       role="img"
       aria-label={label ?? 'Valise the suitcase'}
       className={`overflow-visible ${className}`}
@@ -154,14 +154,18 @@ export const Suitcase = ({
           return (
             <g
               key={id}
-              className={id === fresh ? 'sticker-slap' : undefined}
+              className={
+                id === fresh
+                  ? `sticker-slap${slapNow ? ' sticker-slap-now' : ''}`
+                  : undefined
+              }
               style={{ transformOrigin: `${x}px ${y}px` }}
             >
               <StickerShape
                 id={id}
                 x={x}
                 y={y}
-                size={side ? 9 : 15}
+                size={side ? SIDE_SIZE : FRONT_SIZE}
                 rotate={r}
               />
             </g>

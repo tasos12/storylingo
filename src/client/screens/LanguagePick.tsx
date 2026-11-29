@@ -11,21 +11,21 @@ type Props = {
 };
 
 const ACCENTS: Record<Lang, string> = {
-  es: 'hover:border-[#b5532a] focus-visible:border-[#b5532a]',
-  fr: 'hover:border-[#2f4ba8] focus-visible:border-[#2f4ba8]',
-  de: 'hover:border-[#23725a] focus-visible:border-[#23725a]',
+  es: 'hover:border-[var(--ink-es)] focus-visible:border-[var(--ink-es)]',
+  fr: 'hover:border-[var(--ink-fr)] focus-visible:border-[var(--ink-fr)]',
+  de: 'hover:border-[var(--ink-de)] focus-visible:border-[var(--ink-de)]',
 };
 
 // The last-played language keeps its colour so it stands out at a glance.
 const LAST: Record<Lang, string> = {
-  es: 'border-[#b5532a]',
-  fr: 'border-[#2f4ba8]',
-  de: 'border-[#23725a]',
+  es: 'border-[var(--ink-es)]',
+  fr: 'border-[var(--ink-fr)]',
+  de: 'border-[var(--ink-de)]',
 };
 const LAST_BADGE: Record<Lang, string> = {
-  es: 'bg-[#b5532a]',
-  fr: 'bg-[#2f4ba8]',
-  de: 'bg-[#23725a]',
+  es: 'bg-[var(--ink-es)]',
+  fr: 'bg-[var(--ink-fr)]',
+  de: 'bg-[var(--ink-de)]',
 };
 
 export const LanguagePick = ({
@@ -60,24 +60,24 @@ export const LanguagePick = ({
             onClick={() => onPick(lang)}
             className={`flex min-h-16 cursor-pointer items-center justify-between rounded-2xl border-2 bg-card px-5 py-3 text-left transition-colors disabled:opacity-50 ${isLast ? `${LAST[lang]} shadow-[0_4px_0_var(--line)]` : 'border-line'} ${ACCENTS[lang]}`}
           >
-            <span>
+            <span className="min-w-0">
+              <span className="block font-serif text-2xl font-semibold">
+                {LANG_META[lang].native}
+              </span>
               <span className="flex items-center gap-2">
-                <span className="font-serif text-2xl font-semibold">
-                  {LANG_META[lang].native}
+                <span className="text-sm font-bold text-muted">
+                  {LANG_META[lang].english}
                 </span>
                 {isLast && (
                   <span
-                    className={`rounded-full px-2 py-0.5 font-sans text-[0.65rem] font-extrabold uppercase tracking-wider text-white ${LAST_BADGE[lang]}`}
+                    className={`whitespace-nowrap rounded-full px-2 py-0.5 font-sans text-[0.6rem] font-extrabold uppercase tracking-wider text-card ${LAST_BADGE[lang]}`}
                   >
                     Last played
                   </span>
                 )}
               </span>
-              <span className="text-sm font-bold text-muted">
-                {LANG_META[lang].english}
-              </span>
             </span>
-            <span className="font-serif text-lg italic text-muted">
+            <span className="shrink-0 whitespace-nowrap pl-2 font-serif text-lg italic text-muted">
               {LANG_META[lang].hello}
             </span>
           </button>

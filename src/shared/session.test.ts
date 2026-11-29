@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { ARCS, DAYS, LIBRARY, stickersFromHistory } from './content/index.ts';
+import {
+  albumFor,
+  ARCS,
+  DAYS,
+  LIBRARY,
+  stickersFromHistory,
+} from './content/index.ts';
 import { validateDays } from './content/validate.ts';
 import { buildSession, plainSentence } from './session.ts';
 import { LANGS } from './types.ts';
@@ -49,6 +55,26 @@ void test('stickers come from finished chapters, once each, oldest first', () =>
     { day: 1 + DAYS.length, lang: 'de', daily: true },
   ]);
   assert.deepEqual(stickers, [DAYS[0]!.sticker, DAYS[1]!.sticker]);
+});
+
+void test('album lists every story once with its 7 stickers in chapter order', () => {
+  const album = albumFor(DAYS);
+  assert.deepEqual(
+    album.map((row) => row.story),
+    Object.keys(ARCS)
+  );
+  for (const row of album) {
+    const chapters = DAYS.filter((d) => d.arc === row.story).sort(
+      (a, b) => a.day - b.day
+    );
+    assert.equal(row.stickers.length, 7, row.story);
+    assert.deepEqual(
+      row.stickers,
+      chapters.map((d) => d.sticker)
+    );
+  }
+  // Shuffled input gives the same album.
+  assert.deepEqual(albumFor([...DAYS].reverse()), album);
 });
 
 for (const lang of LANGS) {

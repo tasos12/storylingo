@@ -1,4 +1,5 @@
 import type {
+  AlbumStory,
   ArcInfo,
   ArcPosition,
   DayContent,
@@ -113,6 +114,22 @@ export const arcPositionFor = (day: DayContent): ArcPosition | null => {
     emblem: { src: `/scenes/${arc.emblem}`, alt: arc.emblemAlt },
   };
 };
+
+/** Every story's stickers in chapter order, stories in library order. */
+export const albumFor = (days: readonly DayContent[]): AlbumStory[] => {
+  const album: AlbumStory[] = [];
+  for (const day of [...days].sort((a, b) => a.day - b.day)) {
+    let row = album.find((r) => r.story === day.arc);
+    if (!row) {
+      row = { story: day.arc, stickers: [] };
+      album.push(row);
+    }
+    if (!row.stickers.includes(day.sticker)) row.stickers.push(day.sticker);
+  }
+  return album;
+};
+
+export const ALBUM: readonly AlbumStory[] = albumFor(DAYS);
 
 /** Stickers earned from finished chapters, oldest first, no duplicates. */
 export const stickersFromHistory = (

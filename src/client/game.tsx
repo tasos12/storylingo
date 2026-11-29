@@ -346,6 +346,7 @@ export const App = () => {
           lang={session.lang}
           history={history}
           stickers={stickers}
+          album={init.album}
           arcPosition={init.arcPosition}
           celebrate={celebrate}
           subscribed={subscribed}

@@ -70,7 +70,7 @@ export const Learn = ({ cards, showHints, onProgress, onDone }: Props) => {
             >
               {wordWithArticle(card)}
             </p>
-            <p className="mt-6 text-sm font-bold uppercase tracking-[0.14em] text-muted">
+            <p className="mt-6 text-sm font-bold uppercase tracking-[0.14em] text-pop">
               tap to flip
             </p>
           </div>

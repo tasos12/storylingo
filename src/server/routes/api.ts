@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import { context, reddit } from '@devvit/web/server';
 import { dateLabelFor } from '../../shared/day';
 import {
+  ALBUM,
   arcPositionFor,
   DAYS,
   LIBRARY,
@@ -158,10 +159,12 @@ const initHandler = async (c: Context) => {
     subscribed,
     history,
     stickers: stickersFromHistory(history),
+    album: ALBUM.map((row) => ({ ...row, stickers: [...row.stickers] })),
     arcPosition: arcPositionFor(day),
     scene: day.scene
       ? { src: `/scenes/${day.scene}`, alt: day.sceneAlt ?? '' }
       : null,
+    words: day.vocab.map(({ en, es, fr, de }) => ({ en, es, fr, de })),
   });
 };
 

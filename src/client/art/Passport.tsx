@@ -108,7 +108,7 @@ export const Passport = ({
   slamToday?: boolean;
 }) => (
   <div className="overflow-hidden rounded-2xl border-2 border-line bg-card">
-    <div className="flex items-center justify-between bg-[#2b3f66] px-4 py-2 text-[#f3e3c3]">
+    <div className="flex items-center justify-between bg-[#4b2a5e] px-4 py-2 text-[#fbd5e2]">
       <span className="text-[0.68rem] font-extrabold uppercase tracking-[0.28em]">
         Passport
       </span>

@@ -13,6 +13,8 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-pop: var(--pop);
+  --color-pop-soft: var(--pop-soft);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-bad: var(--bad);
@@ -23,57 +25,46 @@
 }
 
 :root {
-  --paper: #f5eee2;
-  --card: #fffaf2;
-  --ink: #23201c;
-  --muted: #6b6257;
-  --line: #e2d6c3;
-  --good: #2f7a4f;
-  --good-soft: #dcefdf;
-  --bad: #b3412e;
-  --bad-soft: #f7e0d9;
+  /* Sunset postcard palette: peach paper, berry call to action, teal highlights. */
+  --paper: #ffe4d4;
+  --card: #fff8f3;
+  --ink: #2b1a2e;
+  --muted: #7a4a5e;
+  --line: #f2c3b0;
+  --good: #24704a;
+  --good-soft: #d7f2e1;
+  --bad: #b32d22;
+  --bad-soft: #fcdcd5;
   --masc: #2d5fa0;
   --fem: #a8365a;
   --neut: #7a6514;
-  --accent: #b5532a;
-  --accent-soft: #f3dccd;
+  --accent: #be2a5d;
+  --accent-soft: #fbd5e2;
+  --pop: #0b6f6e;
+  --pop-soft: #d3f1ee;
   color-scheme: light;
-}
-
-:root[data-lang='fr'] {
-  --accent: #2f4ba8;
-  --accent-soft: #dde3f6;
-}
-:root[data-lang='de'] {
-  --accent: #23725a;
-  --accent-soft: #d6eadf;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #1a1815;
-    --card: #24211d;
-    --ink: #f1e9dc;
-    --muted: #b3a896;
-    --line: #3a352e;
-    --good: #6fc08f;
-    --good-soft: #1f3327;
-    --bad: #ee8a74;
-    --bad-soft: #3a221c;
-    --masc: #8db4ea;
-    --fem: #eb8eb0;
-    --neut: #d8c06a;
-    --accent: #e98a5f;
-    --accent-soft: #3b271d;
+    /* Deep plum instead of grey. */
+    --paper: #2a1838;
+    --card: #3a2450;
+    --ink: #fff0f5;
+    --muted: #d4b3c9;
+    --line: #553a6e;
+    --good: #6fd39a;
+    --good-soft: #1e3a2e;
+    --bad: #ff8a75;
+    --bad-soft: #4a2228;
+    --masc: #9dc1f2;
+    --fem: #f29bbe;
+    --neut: #e2cb72;
+    --accent: #ff5c93;
+    --accent-soft: #4a2140;
+    --pop: #3fd1c8;
+    --pop-soft: #1d3d48;
     color-scheme: dark;
-  }
-  :root[data-lang='fr'] {
-    --accent: #93a8f0;
-    --accent-soft: #232a45;
-  }
-  :root[data-lang='de'] {
-    --accent: #7cc9a9;
-    --accent-soft: #1b3229;
   }
 }
 
@@ -85,6 +76,8 @@ body,
 
 body {
   margin: 0;
+  /* Every screen is designed to fit; the page itself never scrolls. */
+  overflow: hidden;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -93,9 +86,12 @@ body {
   overscroll-behavior: none;
 }
 
-button {
-  font: inherit;
-  color: inherit;
+/* In the base layer so Tailwind text-* utilities on buttons still apply. */
+@layer base {
+  button {
+    font: inherit;
+    color: inherit;
+  }
 }
 
 button:focus-visible {
@@ -194,15 +190,15 @@ button:focus-visible {
 /* ---------- Character art ---------- */
 
 :root {
-  --ink-es: #b5532a;
+  --ink-es: #a3461e;
   --ink-fr: #2f4ba8;
-  --ink-de: #23725a;
+  --ink-de: #1a6b4e;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ink-es: #ef9a72;
-    --ink-fr: #9db0f2;
-    --ink-de: #86d0b1;
+    --ink-es: #ffa47a;
+    --ink-fr: #aebbff;
+    --ink-de: #7fe0b8;
   }
 }
 .stamp-es {
@@ -355,6 +351,248 @@ button:focus-visible {
   .mascot-zz,
   .sticker-slap,
   .stamp-slam {
+    animation: none !important;
+  }
+}
+
+/* ---------- Chapter flow: one sentence at a time ---------- */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fade-in {
+  animation: fade-in 0.7s ease-out both;
+}
+
+@keyframes sentence-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sentence-in {
+  animation: sentence-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes sentence-out {
+  to {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+.sentence-out {
+  animation: sentence-out 0.28s ease-in both;
+}
+
+/* Whole-screen green glow when a gap is filled correctly. */
+@keyframes flash-good {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.flash-good {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 4px var(--good),
+    inset 0 0 70px color-mix(in srgb, var(--good) 45%, transparent);
+  background: color-mix(in srgb, var(--good) 9%, transparent);
+  /* Invisible unless animating, so it can never get stuck on screen. */
+  opacity: 0;
+  animation: flash-good 0.75s ease-out both;
+}
+
+/* Little dots bursting out of a correctly filled word. */
+.burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--good);
+  animation: burst 0.65s ease-out both;
+}
+.burst i:nth-child(even) {
+  background: var(--pop);
+}
+@keyframes burst {
+  /* Each dot's direction comes from its inline `rotate` (set per dot). */
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(-38px) scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in,
+  .sentence-in,
+  .sentence-out,
+  .burst i {
+    animation: none !important;
+  }
+  .flash-good {
+    display: none;
+  }
+}
+
+/* ---------- Sticker reveal and album ---------- */
+
+/* A sticker that just flew in lands with a small squash instead of the slow slap. */
+@keyframes land {
+  0% {
+    transform: scale(1.3);
+  }
+  55% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.sticker-slap.sticker-slap-now {
+  animation: land 0.3s ease-out both;
+}
+
+.fade-in-fast {
+  animation: fade-in 0.25s ease-out both;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.fade-out {
+  animation: fade-out 0.4s ease-in both;
+}
+
+@keyframes reveal-in {
+  0% {
+    transform: scale(0.2) rotate(-25deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12) rotate(6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+.reveal-in {
+  animation: reveal-in 0.5s cubic-bezier(0.3, 0.8, 0.3, 1.2) both;
+}
+
+@keyframes rock {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+.rock {
+  animation: rock 1.4s ease-in-out 0.5s infinite;
+}
+
+/* Soft sunburst behind the revealed sticker. */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.reveal-rays {
+  position: absolute;
+  inset: -56px;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(
+    color-mix(in srgb, var(--accent) 24%, transparent) 0deg 9deg,
+    transparent 9deg 24deg
+  );
+  mask: radial-gradient(circle, black 28%, transparent 70%);
+  animation:
+    fade-in 0.4s ease-out 0.15s both,
+    spin 12s linear infinite;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.sheet-up {
+  animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.sheet-down {
+  animation: sheet-up 0.22s ease-in reverse both;
+}
+
+/* Stickers still to collect: a faint silhouette of the shape. */
+.sticker-locked {
+  filter: brightness(0);
+  opacity: 0.16;
+}
+@media (prefers-color-scheme: dark) {
+  .sticker-locked {
+    filter: brightness(0) invert(1);
+    opacity: 0.18;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(0.8) rotate(0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.15) rotate(20deg);
+    opacity: 1;
+  }
+}
+.sparkle {
+  animation: twinkle 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in-fast,
+  .fade-out,
+  .reveal-in,
+  .rock,
+  .reveal-rays,
+  .sheet-up,
+  .sheet-down,
+  .sparkle {
     animation: none !important;
   }
 }

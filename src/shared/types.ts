@@ -76,6 +76,9 @@ export type ArcPosition = {
   emblem: { src: string; alt: string };
 };
 
+/** One row of the sticker album: a story and its stickers in chapter order. */
+export type AlbumStory = { story: string; stickers: StickerId[] };
+
 /** One finished chapter. `daily` = played on its own day (counts for stamps). */
 export type HistoryEntry = { day: number; lang: Lang; daily: boolean };
 
@@ -169,10 +172,16 @@ export type InitResponse =
       subscribed: boolean;
       history: HistoryEntry[];
       stickers: StickerId[];
+      /** Every sticker there is to collect, by story. */
+      album: AlbumStory[];
       arcPosition: ArcPosition | null;
       scene: { src: string; alt: string } | null;
+      /** Today's words in every language, for the feed card's word flip. */
+      words: PreviewWord[];
     }
   | { type: 'missing'; message: string };
+
+export type PreviewWord = Pick<VocabEntry, 'en' | 'es' | 'fr' | 'de'>;
 
 export type SessionPayload = {
   lang: Lang;

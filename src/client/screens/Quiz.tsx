@@ -112,7 +112,7 @@ export const Quiz = ({
         <p className="text-center text-sm font-bold uppercase tracking-[0.14em] text-muted">
           {q.hint}
         </p>
-        <p className="mt-2 text-center font-serif text-4xl font-semibold leading-tight">
+        <p className="mt-2 text-center font-serif text-4xl font-semibold leading-tight [@media(max-height:640px)]:text-3xl">
           {isGender ? (
             <>
               <span className="text-accent">___</span> {q.prompt}
@@ -124,7 +124,7 @@ export const Quiz = ({
         {showHints && cleared === 0 && !picked && <Hint>Pick one answer</Hint>}
 
         <div
-          className={`mt-6 grid gap-3 ${isGender ? (q.options.length === 3 ? 'grid-cols-3' : 'grid-cols-2') : 'grid-cols-1 sm:grid-cols-2'}`}
+          className={`mt-6 grid gap-3 [@media(max-height:640px)]:mt-4 [@media(max-height:640px)]:gap-2 ${isGender ? (q.options.length === 3 ? 'grid-cols-3' : 'grid-cols-2') : 'grid-cols-1 sm:grid-cols-2'}`}
         >
           {q.options.map((option) => (
             <button
@@ -132,7 +132,7 @@ export const Quiz = ({
               type="button"
               onClick={() => choose(option)}
               disabled={picked !== null}
-              className={`min-h-14 cursor-pointer rounded-2xl border-2 px-4 py-3 text-left text-lg font-bold transition-colors ${isGender ? 'text-center' : ''} ${optionClass(option)}`}
+              className={`min-h-14 cursor-pointer rounded-2xl border-2 px-4 py-3 [@media(max-height:640px)]:min-h-12 [@media(max-height:640px)]:py-2 text-left text-lg font-bold transition-colors ${isGender ? 'text-center' : ''} ${optionClass(option)}`}
             >
               {option}
             </button>
@@ -140,10 +140,13 @@ export const Quiz = ({
         </div>
       </div>
 
-      <div className="min-h-[7.5rem]" aria-live="polite">
+      <div
+        className="min-h-[7.5rem] [@media(max-height:640px)]:min-h-[6.5rem]"
+        aria-live="polite"
+      >
         {picked && (
           <div
-            className={`pop rounded-2xl p-4 ${isCorrect ? 'bg-good-soft' : 'bg-bad-soft'}`}
+            className={`pop rounded-2xl p-4 [@media(max-height:640px)]:p-3 ${isCorrect ? 'bg-good-soft' : 'bg-bad-soft'}`}
           >
             <div className="flex items-center gap-3">
               <Suitcase
@@ -170,7 +173,10 @@ export const Quiz = ({
                 )}
               </div>
             </div>
-            <Button className="mt-3 w-full" onClick={next}>
+            <Button
+              className="mt-3 w-full [@media(max-height:640px)]:mt-2"
+              onClick={next}
+            >
               Continue
             </Button>
           </div>
