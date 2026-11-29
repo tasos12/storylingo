@@ -1,0 +1,166 @@
+import { redis } from '@devvit/web/server';
+import {
+  decodeSrs,
+  emptyProfile,
+  encodeHistory,
+  encodeSrs,
+  parseHistory,
+  type SrsMap,
+} from '../../shared/progress';
+import {
+  LANGS,
+  isLang,
+  type DayStats,
+  type HistoryEntry,
+  type Lang,
+  type Profile,
+  type ResultSummary,
+  type SessionStep,
+} from '../../shared/types';
+
+const keys = {
+  profile: (uid: string) => `user:${uid}:profile`,
+  srs: (uid: string, lang: Lang) => `user:${uid}:srs:${lang}`,
+  step: (uid: string, day: number) => `user:${uid}:step:${day}`,
+  result: (uid: string, day: number) => `user:${uid}:result:${day}`,
+  subscribed: (uid: string) => `user:${uid}:subscribed`,
+  history: (uid: string) => `user:${uid}:history`,
+  stats: (day: number) => `day:${day}:stats`,
+  dailyPost: (day: number) => `day:${day}:post`,
+};
+
+const toInt = (v: string | undefined, fallback: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) && v !== undefined && v !== '' ? n : fallback;
+};
+
+export const getProfile = async (uid: string): Promise<Profile> => {
+  const raw = await redis.hGetAll(keys.profile(uid));
+  const base = emptyProfile();
+  return {
+    lang: isLang(raw.lang) ? raw.lang : null,
+    streak: toInt(raw.streak, base.streak),
+    bestStreak: toInt(raw.bestStreak, base.bestStreak),
+    lastCompletedDay: toInt(raw.lastCompletedDay, base.lastCompletedDay),
+    totalWords: toInt(raw.totalWords, base.totalWords),
+    daysPlayed: toInt(raw.daysPlayed, base.daysPlayed),
+  };
+};
+
+export const saveProfile = async (uid: string, p: Profile): Promise<void> => {
+  await redis.hSet(keys.profile(uid), {
+    lang: p.lang ?? '',
+    streak: String(p.streak),
+    bestStreak: String(p.bestStreak),
+    lastCompletedDay: String(p.lastCompletedDay),
+    totalWords: String(p.totalWords),
+    daysPlayed: String(p.daysPlayed),
+  });
+};
+
+export const getSrs = async (uid: string, lang: Lang): Promise<SrsMap> => {
+  const raw = await redis.hGetAll(keys.srs(uid, lang));
+  const map: SrsMap = {};
+  for (const [id, value] of Object.entries(raw)) {
+    const entry = decodeSrs(value);
+    if (entry) map[id] = entry;
+  }
+  return map;
+};
+
+export const saveSrs = async (
+  uid: string,
+  lang: Lang,
+  map: SrsMap
+): Promise<void> => {
+  const fields: Record<string, string> = {};
+  for (const [id, entry] of Object.entries(map)) fields[id] = encodeSrs(entry);
+  if (Object.keys(fields).length > 0)
+    await redis.hSet(keys.srs(uid, lang), fields);
+};
+
+const STEPS: readonly SessionStep[] = [
+  'warmup',
+  'learn',
+  'practice',
+  'chapter',
+  'done',
+];
+export const getStep = async (
+  uid: string,
+  day: number
+): Promise<SessionStep> => {
+  const raw = await redis.get(keys.step(uid, day));
+  return STEPS.find((s) => s === raw) ?? 'warmup';
+};
+export const setStep = async (
+  uid: string,
+  day: number,
+  step: SessionStep
+): Promise<void> => {
+  await redis.set(keys.step(uid, day), step);
+};
+
+export const getResult = async (
+  uid: string,
+  day: number
+): Promise<ResultSummary | null> => {
+  const raw = await redis.get(keys.result(uid, day));
+  if (!raw) return null;
+  try {
+    const parsed: ResultSummary = JSON.parse(raw);
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+export const saveResult = async (
+  uid: string,
+  day: number,
+  r: ResultSummary
+): Promise<void> => {
+  await redis.set(keys.result(uid, day), JSON.stringify(r));
+};
+
+export const getStats = async (day: number): Promise<DayStats> => {
+  const raw = await redis.hGetAll(keys.stats(day));
+  const stats: DayStats = { es: 0, fr: 0, de: 0 };
+  for (const lang of LANGS) stats[lang] = toInt(raw[lang], 0);
+  return stats;
+};
+export const bumpStats = async (day: number, lang: Lang): Promise<void> => {
+  await redis.hIncrBy(keys.stats(day), lang, 1);
+};
+
+export const isSubscribed = async (uid: string): Promise<boolean> =>
+  (await redis.get(keys.subscribed(uid))) === '1';
+export const markSubscribed = async (uid: string): Promise<void> => {
+  await redis.set(keys.subscribed(uid), '1');
+};
+
+export const getDailyPostId = async (
+  day: number
+): Promise<string | undefined> => redis.get(keys.dailyPost(day));
+export const setDailyPostId = async (
+  day: number,
+  postId: string
+): Promise<void> => {
+  await redis.set(keys.dailyPost(day), postId);
+};
+
+export const getHistory = async (uid: string): Promise<HistoryEntry[]> =>
+  parseHistory(await redis.hGetAll(keys.history(uid)));
+
+/** Records a finished chapter; the first completion of a day wins. */
+export const addHistory = async (
+  uid: string,
+  day: number,
+  lang: Lang,
+  daily: boolean
+): Promise<void> => {
+  await redis.hSetNX(
+    keys.history(uid),
+    String(day),
+    encodeHistory(lang, daily)
+  );
+};
