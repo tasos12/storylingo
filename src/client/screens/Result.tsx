@@ -8,6 +8,7 @@ import {
   type ArcPosition,
   type HistoryEntry,
   type Lang,
+  type NextChapter,
   type ResultSummary,
 } from '../../shared/types';
 import { Passport } from '../art/Passport';
@@ -39,6 +40,9 @@ type Props = {
   avatarUrl: string | null;
   /** Everyone who finished this chapter, kept live. */
   readers: number;
+  /** The unplayed chapter to suggest next; null when caught up. */
+  nextChapter: NextChapter | null;
+  onContinue: () => void;
   onDiscuss: () => void;
   onSubscribe: () => void;
   onSwitchLang: (lang: Lang) => void;
@@ -289,6 +293,14 @@ const YouPage = ({
 
 // ---------------------------------------------------------------- page 2
 
+/** "Read chapter 1: The Party" in the same story, else names the story too. */
+const continueLabel = (next: NextChapter, currentStory: string | undefined) => {
+  if (next.chapter === null) return `Up next: ${next.chapterTitle}`;
+  return next.story === currentStory
+    ? `Read chapter ${next.chapter}: ${next.chapterTitle}`
+    : `Up next: ${next.story} - ${next.chapter}. ${next.chapterTitle}`;
+};
+
 const TomorrowPage = ({
   result,
   dayIndex,
@@ -299,6 +311,8 @@ const TomorrowPage = ({
   commented,
   subredditName,
   readers,
+  nextChapter,
+  onContinue,
   onDiscuss,
   onSubscribe,
   onSwitchLang,
@@ -401,7 +415,7 @@ const TomorrowPage = ({
         </p>
       )}
 
-      <div className="grid gap-2.5">
+      <div className="grid grid-cols-1 gap-2.5">
         {commented ? (
           <p className="rounded-2xl bg-good-soft px-4 py-3 text-center font-bold text-good">
             Guess posted. See what others think below the post!
@@ -418,6 +432,16 @@ const TomorrowPage = ({
           <p className="pop rounded-2xl bg-pop-soft px-4 py-3 text-center font-bold text-pop">
             Joined r/{subredditName} ✓
           </p>
+        )}
+        {nextChapter && (
+          <Button variant="pop" onClick={onContinue}>
+            <span className="flex items-center justify-center gap-1.5">
+              <span className="min-w-0 truncate">
+                {continueLabel(nextChapter, arcPosition?.name)}
+              </span>
+              <span aria-hidden="true">→</span>
+            </span>
+          </Button>
         )}
       </div>
 

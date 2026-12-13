@@ -221,11 +221,24 @@ export type CompleteResponse = {
 
 export type StartResponse = { journeyId: string };
 
+/** The chapter the result card suggests playing next. */
+export type NextChapter = {
+  postId: string;
+  dayIndex: number;
+  story: string;
+  /** 1-based chapter number within the story; null if unknown. */
+  chapter: number | null;
+  chapterTitle: string;
+};
+
+export type NextChapterResponse = { next: NextChapter | null };
+
 export type EventRequest = {
   journeyId?: string;
   action:
     | 'comment_cta'
     | 'subscribe_cta'
+    | 'continue_cta'
     | 'language_switch'
     | 'translate_tap';
   detail?: string;

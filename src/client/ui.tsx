@@ -58,7 +58,7 @@ export const GenderMark = ({
 type ButtonProps = {
   children: ReactNode;
   onClick?: (e: MouseEvent<HTMLButtonElement>) => void;
-  variant?: 'primary' | 'ghost' | 'soft';
+  variant?: 'primary' | 'ghost' | 'soft' | 'pop';
   disabled?: boolean;
   className?: string;
 };
@@ -74,6 +74,7 @@ export const Button = ({
     primary:
       'bg-accent text-card shadow-[0_3px_0_color-mix(in_srgb,var(--accent)_60%,black)] active:translate-y-[2px] active:shadow-none',
     soft: 'bg-accent-soft text-accent',
+    pop: 'bg-pop-soft text-pop',
     ghost: 'bg-transparent text-muted underline underline-offset-4',
   }[variant];
   return (

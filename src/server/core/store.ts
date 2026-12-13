@@ -150,6 +150,21 @@ export const setDailyPostId = async (
   await redis.set(keys.dailyPost(day), postId);
 };
 
+/** Daily post ids for days 1..`upTo` that have one, read in one batch. */
+export const getDailyPostIds = async (
+  upTo: number
+): Promise<Map<number, string>> => {
+  const days = Array.from({ length: Math.max(0, upTo) }, (_, i) => i + 1);
+  if (days.length === 0) return new Map();
+  const ids = await redis.mGet(days.map(keys.dailyPost));
+  const found = new Map<number, string>();
+  ids.forEach((id, i) => {
+    const day = days[i];
+    if (id && day !== undefined) found.set(day, id);
+  });
+  return found;
+};
+
 export const isFlaired = async (day: number): Promise<boolean> =>
   (await redis.get(keys.flaired(day))) === '1';
 export const markFlaired = async (day: number): Promise<void> => {

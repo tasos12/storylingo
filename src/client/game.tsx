@@ -11,12 +11,19 @@ import {
   type ReactNode,
 } from 'react';
 import { createRoot } from 'react-dom/client';
-import { context, showForm, showToast } from '@devvit/web/client';
+import {
+  context,
+  navigateToPost,
+  showForm,
+  showToast,
+} from '@devvit/web/client';
+import { isT3 } from '@devvit/web/shared';
 import type { StickerId } from '../shared/stickers';
 import type {
   HistoryEntry,
   InitResponse,
   Lang,
+  NextChapter,
   Profile,
   ResultSummary,
   SessionPayload,
@@ -29,6 +36,7 @@ import {
   completeDay,
   postComment,
   fetchInit,
+  fetchNextChapter,
   sendProgress,
   startJourney,
   subscribe,
@@ -80,6 +88,7 @@ export const App = () => {
   const [stickers, setStickers] = useState<StickerId[]>([]);
   const [celebrate, setCelebrate] = useState(false);
   const [commented, setCommented] = useState(false);
+  const [nextChapter, setNextChapter] = useState<NextChapter | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const tally = useRef<Tally>(emptyTally());
@@ -148,6 +157,22 @@ export const App = () => {
         setPhase('error');
       });
   }, [beginJourney, attempt]);
+
+  // Once the result card shows, look up the unplayed chapter to suggest next
+  // (again after a replay in another language, as the history changed).
+  const showingResult = phase === 'result';
+  useEffect(() => {
+    if (!showingResult) return;
+    let current = true;
+    void fetchNextChapter()
+      .then((r) => {
+        if (current) setNextChapter(r.next);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [showingResult, result]);
 
   // Warm the chapter art while the player is still practising.
   const scene = init?.scene ?? null;
@@ -283,6 +308,24 @@ export const App = () => {
     }
   };
 
+  /** Opens the suggested chapter's post straight into the game. */
+  const continueReading = () => {
+    if (!nextChapter || !isT3(nextChapter.postId)) return;
+    trackEvent({
+      action: 'continue_cta',
+      detail: String(nextChapter.dayIndex),
+      ...(journeyId.current ? { journeyId: journeyId.current } : {}),
+    });
+    const { story, chapter, chapterTitle } = nextChapter;
+    navigateToPost(nextChapter.postId, {
+      presentation: 'expanded',
+      title:
+        chapter === null
+          ? `${story} - ${chapterTitle}`
+          : `${story} - ${chapter}. ${chapterTitle}`,
+    });
+  };
+
   const join = async () => {
     trackEvent({
       action: 'subscribe_cta',
@@ -367,6 +410,8 @@ export const App = () => {
           username={init.username}
           avatarUrl={init.avatarUrl}
           readers={readers}
+          nextChapter={nextChapter}
+          onContinue={continueReading}
           onDiscuss={() => void discuss()}
           onSubscribe={join}
           onSwitchLang={switchLanguage}

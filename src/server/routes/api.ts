@@ -17,6 +17,7 @@ import {
   pickDue,
   review,
 } from '../../shared/progress';
+import { nextChapterCandidates } from '../../shared/next';
 import { buildSession } from '../../shared/session';
 import {
   isLang,
@@ -33,6 +34,8 @@ import {
   type Lang,
   type LanguageRequest,
   type LanguageResponse,
+  type NextChapter,
+  type NextChapterResponse,
   type Profile,
   type ProgressRequest,
   type ResultSummary,
@@ -43,6 +46,7 @@ import {
 import {
   contentFor,
   dayIndexForPost,
+  isLive,
   isTestPost,
   todayIndex,
 } from '../core/post';
@@ -57,6 +61,7 @@ import {
   bumpStats,
   cacheAvatar,
   getCachedAvatar,
+  getDailyPostIds,
   getProfile,
   getResult,
   getSrs,
@@ -350,6 +355,57 @@ const setStreakFlair = async (streak: number, lang: Lang) => {
     console.warn('flair update failed', error);
   }
 };
+
+/** Candidates checked before giving up, in case some posts were removed. */
+const NEXT_TRIES = 3;
+
+const describeChapter = (
+  dayIndex: number,
+  postId: string
+): NextChapter | null => {
+  const day = contentFor(dayIndex);
+  if (!day) return null;
+  const position = arcPositionFor(day);
+  return {
+    postId,
+    dayIndex,
+    story: position?.name ?? day.arc,
+    chapter: position ? position.index + 1 : null,
+    chapterTitle: day.chapterTitle,
+  };
+};
+
+/**
+ * The chapter the result card suggests next: a missed chapter of the story
+ * the player is reading, else the newest one they haven't played.
+ */
+api.get('/next-chapter', async (c) => {
+  if (isTestPost()) return c.json<NextChapterResponse>({ next: null });
+  try {
+    const uid = context.userId;
+    const today = todayIndex();
+    const [history, posts] = await Promise.all([
+      uid ? getHistory(uid) : Promise.resolve<HistoryEntry[]>([]),
+      getDailyPostIds(today),
+    ]);
+    const candidates = nextChapterCandidates({
+      today,
+      current: dayIndexForPost(),
+      played: new Set(history.map((h) => h.day)),
+      posted: new Set(posts.keys()),
+    });
+    for (const dayIndex of candidates.slice(0, NEXT_TRIES)) {
+      const postId = posts.get(dayIndex);
+      if (!postId || postId === context.postId || !(await isLive(postId)))
+        continue;
+      const next = describeChapter(dayIndex, postId);
+      if (next) return c.json<NextChapterResponse>({ next });
+    }
+  } catch (error) {
+    console.warn('next chapter lookup failed', error);
+  }
+  return c.json<NextChapterResponse>({ next: null });
+});
 
 api.post('/subscribe', async (c) => {
   const uid = context.userId;

@@ -6,6 +6,7 @@ import type {
   InitResponse,
   Lang,
   LanguageResponse,
+  NextChapterResponse,
   ProgressRequest,
   StartResponse,
   SubscribeResponse,
@@ -67,6 +68,13 @@ export const sendProgress = (body: ProgressRequest) =>
 export const completeDay = (body: CompleteRequest) =>
   post<CompleteResponse>('/api/complete', body);
 export const subscribe = () => post<SubscribeResponse>('/api/subscribe', {});
+/** The chapter to suggest after this one (null when the player is caught up). */
+export const fetchNextChapter = async (): Promise<NextChapterResponse> => {
+  const res = await fetch('/api/next-chapter');
+  if (!res.ok) throw new Error(`/api/next-chapter failed: ${res.status}`);
+  const data: NextChapterResponse = await res.json();
+  return data;
+};
 export const postComment = (text: string) =>
   post<CommentResponse>('/api/comment', { text });
 

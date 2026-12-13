@@ -23,7 +23,7 @@ export const dayIndexForPost = (): number => {
 export type DailyPost = { id: string; created: boolean };
 
 /** True when the stored post can still be played (not removed, spammed or deleted). */
-const isLive = async (postId: string): Promise<boolean> => {
+export const isLive = async (postId: string): Promise<boolean> => {
   if (!isT3(postId)) return false;
   try {
     const post = await reddit.getPostById(postId);
