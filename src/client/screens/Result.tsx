@@ -15,7 +15,7 @@ import { StickerAlbum } from '../art/StickerAlbum';
 import { Suitcase } from '../art/Suitcase';
 import { stickerSpot, SUITCASE_BOX } from '../art/suitcaseSlots';
 import { LANG_META } from '../meta';
-import { Button } from '../ui';
+import { Button, LiveDot } from '../ui';
 import { playSlap } from '../sound';
 import { useSwipe } from '../useSwipe';
 import { StickerReveal, type LandingSpot } from './StickerReveal';
@@ -35,6 +35,10 @@ type Props = {
   /** The player already posted their guess for tomorrow. */
   commented: boolean;
   subredditName: string | undefined;
+  username: string | null;
+  avatarUrl: string | null;
+  /** Everyone who finished this chapter, kept live. */
+  readers: number;
   onDiscuss: () => void;
   onSubscribe: () => void;
   onSwitchLang: (lang: Lang) => void;
@@ -121,6 +125,8 @@ const YouPage = ({
   stickers,
   album,
   celebrate,
+  username,
+  avatarUrl,
   onNext,
 }: Props & { onNext: () => void }) => {
   const slots = useMemo(
@@ -184,6 +190,8 @@ const YouPage = ({
         slots={slots}
         streak={result.streak}
         slamToday={celebrate && result.isToday}
+        username={username}
+        avatarUrl={avatarUrl}
       />
       {!result.isToday && (
         <p className="-mt-2 text-center text-sm text-muted">
@@ -290,6 +298,7 @@ const TomorrowPage = ({
   subscribed,
   commented,
   subredditName,
+  readers,
   onDiscuss,
   onSubscribe,
   onSwitchLang,
@@ -308,7 +317,6 @@ const TomorrowPage = ({
   const [wasSubscribed] = useState(subscribed);
   const joinedNow = subscribed && !wasSubscribed;
 
-  const readers = LANGS.reduce((sum, l) => sum + result.finishedToday[l], 0);
   const otherLangs = LANGS.filter((l) => l !== lang);
   const done = useMemo(() => new Set(history.map((h) => h.day)), [history]);
   const chapterDots = useMemo(() => {
@@ -382,8 +390,14 @@ const TomorrowPage = ({
       </div>
 
       {readers > 1 && (
-        <p className="text-center text-sm text-muted">
-          {readers.toLocaleString()} readers finished this chapter today
+        <p className="flex items-center justify-center gap-2 text-center text-sm text-muted">
+          <LiveDot />
+          <span>
+            <span key={readers} className="pop inline-block font-bold text-ink">
+              {readers.toLocaleString()}
+            </span>{' '}
+            readers finished this chapter
+          </span>
         </p>
       )}
 

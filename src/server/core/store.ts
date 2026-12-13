@@ -27,6 +27,8 @@ const keys = {
   history: (uid: string) => `user:${uid}:history`,
   stats: (day: number) => `day:${day}:stats`,
   dailyPost: (day: number) => `day:${day}:post`,
+  flaired: (day: number) => `day:${day}:flaired`,
+  avatar: (uid: string) => `user:${uid}:avatar`,
 };
 
 const toInt = (v: string | undefined, fallback: number) => {
@@ -146,6 +148,23 @@ export const setDailyPostId = async (
   postId: string
 ): Promise<void> => {
   await redis.set(keys.dailyPost(day), postId);
+};
+
+export const isFlaired = async (day: number): Promise<boolean> =>
+  (await redis.get(keys.flaired(day))) === '1';
+export const markFlaired = async (day: number): Promise<void> => {
+  await redis.set(keys.flaired(day), '1');
+};
+
+const AVATAR_TTL_MS = 24 * 60 * 60 * 1000;
+/** '' means "this user has no snoovatar", cached like a URL. */
+export const getCachedAvatar = async (
+  uid: string
+): Promise<string | undefined> => redis.get(keys.avatar(uid));
+export const cacheAvatar = async (uid: string, url: string): Promise<void> => {
+  await redis.set(keys.avatar(uid), url, {
+    expiration: new Date(Date.now() + AVATAR_TTL_MS),
+  });
 };
 
 export const getHistory = async (uid: string): Promise<HistoryEntry[]> =>

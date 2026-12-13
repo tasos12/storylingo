@@ -149,6 +149,14 @@ export const StepBar = ({
 };
 
 /** Contextual first-time hint; shown only to new players. */
+/** A small pulsing dot that marks a number as live. */
+export const LiveDot = () => (
+  <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+    <span className="absolute inline-flex h-full w-full rounded-full bg-good opacity-60 motion-safe:animate-ping" />
+    <span className="relative inline-flex h-2 w-2 rounded-full bg-good" />
+  </span>
+);
+
 /** Speaker button that mutes/unmutes every sound effect (the choice is remembered). */
 export const SoundToggle = ({ className = '' }: { className?: string }) => {
   const [muted, setMutedState] = useState(isMuted);

@@ -22,6 +22,8 @@ import type {
   SessionPayload,
 } from '../shared/types';
 import { MAX_GUESS_LENGTH } from '../shared/types';
+import { emptyStats, maxStats, totalReaders } from '../shared/live';
+import { useLiveReaders } from './useLiveReaders';
 import {
   chooseLanguage,
   completeDay,
@@ -82,6 +84,16 @@ export const App = () => {
   const [attempt, setAttempt] = useState(0);
   const tally = useRef<Tally>(emptyTally());
   const journeyId = useRef<string | undefined>(undefined);
+
+  const readers = totalReaders(
+    useLiveReaders(
+      init?.dayIndex ?? null,
+      maxStats(
+        init?.finishedToday ?? emptyStats(),
+        result?.finishedToday ?? emptyStats()
+      )
+    )
+  );
 
   const steps = useMemo(() => (session ? stepsFor(session) : []), [session]);
   const showHints = (profile?.daysPlayed ?? 0) === 0;
@@ -352,6 +364,9 @@ export const App = () => {
           subscribed={subscribed}
           commented={commented}
           subredditName={context.subredditName}
+          username={init.username}
+          avatarUrl={init.avatarUrl}
+          readers={readers}
           onDiscuss={() => void discuss()}
           onSubscribe={join}
           onSwitchLang={switchLanguage}

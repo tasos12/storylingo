@@ -158,6 +158,8 @@ export type InitResponse =
   | {
       type: 'init';
       username: string | null;
+      /** The player's snoovatar (full-body image), null if they have none. */
+      avatarUrl: string | null;
       dayIndex: number;
       todayIndex: number;
       dateLabel: string;
@@ -221,7 +223,11 @@ export type StartResponse = { journeyId: string };
 
 export type EventRequest = {
   journeyId?: string;
-  action: 'comment_cta' | 'subscribe_cta' | 'language_switch' | 'translate_tap';
+  action:
+    | 'comment_cta'
+    | 'subscribe_cta'
+    | 'language_switch'
+    | 'translate_tap';
   detail?: string;
 };
 

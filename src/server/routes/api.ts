@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
-import { context, reddit } from '@devvit/web/server';
+import { context, realtime, reddit } from '@devvit/web/server';
 import { dateLabelFor } from '../../shared/day';
+import { readersChannel, type ReadersMessage } from '../../shared/live';
 import {
   ALBUM,
   arcPositionFor,
@@ -25,6 +26,7 @@ import {
   type CompleteRequest,
   type CompleteResponse,
   type DayContent,
+  type DayStats,
   type HistoryEntry,
   type EventRequest,
   type InitResponse,
@@ -53,6 +55,8 @@ import {
 } from '../core/journey';
 import {
   bumpStats,
+  cacheAvatar,
+  getCachedAvatar,
   getProfile,
   getResult,
   getSrs,
@@ -96,6 +100,24 @@ const sessionFor = async (
   });
 };
 
+/** The player's snoovatar image, cached for a day; null when they have none. */
+const avatarFor = async (
+  uid: string | undefined,
+  username: string | undefined
+): Promise<string | null> => {
+  if (!uid || !username) return null;
+  try {
+    const cached = await getCachedAvatar(uid);
+    if (cached !== undefined) return cached || null;
+    const url = (await reddit.getSnoovatarUrl(username)) ?? '';
+    await cacheAvatar(uid, url);
+    return url || null;
+  } catch (error) {
+    console.warn('snoovatar lookup failed', error);
+    return null;
+  }
+};
+
 api.get('/init', async (c) => {
   const started = Date.now();
   try {
@@ -127,7 +149,7 @@ const initHandler = async (c: Context) => {
 
   const uid = context.userId;
   const test = isTestPost();
-  const [profile, finishedToday, step, result, subscribed, history] =
+  const [profile, finishedToday, step, result, subscribed, history, avatarUrl] =
     await Promise.all([
       uid ? getProfile(uid) : Promise.resolve(emptyProfile()),
       getStats(dayIndex),
@@ -137,6 +159,7 @@ const initHandler = async (c: Context) => {
       uid && !test ? getResult(uid, dayIndex) : Promise.resolve(null),
       uid ? isSubscribed(uid) : Promise.resolve(false),
       uid ? getHistory(uid) : Promise.resolve<HistoryEntry[]>([]),
+      avatarFor(uid, context.username),
     ]);
   const session = profile.lang
     ? await sessionFor(uid, day, profile.lang, today)
@@ -146,6 +169,7 @@ const initHandler = async (c: Context) => {
   return c.json<InitResponse>({
     type: 'init',
     username: context.username ?? null,
+    avatarUrl,
     dayIndex,
     todayIndex: today,
     dateLabel: dateLabelFor(dayIndex),
@@ -266,6 +290,10 @@ api.post('/complete', async (c) => {
     if (streakExtended) void setStreakFlair(profile.streak, lang);
   }
 
+  const finishedToday = await getStats(dayIndex);
+  if (uid && persist && !previous)
+    await announceReaders(dayIndex, finishedToday);
+
   const result: ResultSummary = previous ?? {
     streak: liveStreak(profile, today),
     bestStreak: profile.bestStreak,
@@ -273,7 +301,7 @@ api.post('/complete', async (c) => {
     totalWords: profile.totalWords,
     accuracy,
     wordsToday,
-    finishedToday: await getStats(dayIndex),
+    finishedToday,
     teaser: day.teaser,
     chapterTitle: day.chapterTitle,
     isToday,
@@ -293,6 +321,17 @@ api.post('/complete', async (c) => {
     stickers: stickersFromHistory(history),
   });
 });
+
+/** Tells every open view of this chapter the new reader counts. */
+const announceReaders = async (dayIndex: number, finished: DayStats) => {
+  try {
+    await realtime.send<ReadersMessage>(readersChannel(dayIndex), {
+      finished,
+    });
+  } catch (error) {
+    console.warn('realtime send failed', error);
+  }
+};
 
 const FLAIR_LABEL: Record<Lang, string> = { es: 'ES', fr: 'FR', de: 'DE' };
 

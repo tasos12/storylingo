@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Lang } from '../../shared/types';
 
 export type StampSlot = {
@@ -95,24 +96,71 @@ const EmptySlot = ({ isToday }: { isToday: boolean }) => (
 );
 
 /**
- * The streak, as a passport page: the last 7 days as stamp slots, with
- * today's stamp slamming down when it is earned.
+ * The holder's photo: their snoovatar cropped to head and shoulders, or
+ * their initial when they have no avatar (or it fails to load).
+ */
+const PassportPhoto = ({
+  avatarUrl,
+  username,
+}: {
+  avatarUrl: string | null;
+  username: string;
+}) => {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="grid h-10 w-8 shrink-0 place-items-center overflow-hidden rounded-[5px] border-2 border-[#fbd5e2] bg-[#fbd5e2] text-[#4b2a5e]">
+      {avatarUrl && !failed ? (
+        <img
+          src={avatarUrl}
+          alt=""
+          decoding="async"
+          onError={() => setFailed(true)}
+          className="h-full w-full scale-[1.6] object-cover object-top [transform-origin:50%_0%]"
+        />
+      ) : (
+        <span className="font-serif text-lg font-semibold uppercase leading-none">
+          {username.charAt(0)}
+        </span>
+      )}
+    </span>
+  );
+};
+
+/**
+ * The streak, as a passport page: the holder's photo, the last 7 days as
+ * stamp slots, with today's stamp slamming down when it is earned.
  */
 export const Passport = ({
   slots,
   streak,
   slamToday = false,
+  username = null,
+  avatarUrl = null,
 }: {
   slots: StampSlot[];
   streak: number;
   slamToday?: boolean;
+  username?: string | null;
+  avatarUrl?: string | null;
 }) => (
   <div className="overflow-hidden rounded-2xl border-2 border-line bg-card">
-    <div className="flex items-center justify-between bg-[#4b2a5e] px-4 py-2 text-[#fbd5e2]">
-      <span className="text-[0.68rem] font-extrabold uppercase tracking-[0.28em]">
-        Passport
-      </span>
-      <span className="font-serif text-lg font-semibold">
+    <div className="flex items-center justify-between gap-3 bg-[#4b2a5e] px-4 py-2 text-[#fbd5e2]">
+      <div className="flex min-w-0 items-center gap-2.5">
+        {username && (
+          <PassportPhoto avatarUrl={avatarUrl} username={username} />
+        )}
+        <div className="min-w-0">
+          <p className="text-[0.68rem] font-extrabold uppercase tracking-[0.28em]">
+            Passport
+          </p>
+          {username && (
+            <p className="truncate text-xs font-bold opacity-80">
+              u/{username}
+            </p>
+          )}
+        </div>
+      </div>
+      <span className="shrink-0 font-serif text-lg font-semibold">
         {streak} {streak === 1 ? 'day' : 'days'}
       </span>
     </div>

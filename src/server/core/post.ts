@@ -2,7 +2,13 @@ import { context, reddit } from '@devvit/web/server';
 import { isT3 } from '@devvit/web/shared';
 import { dateLabelFor, dayIndexAt } from '../../shared/day';
 import { dayForIndex } from '../../shared/content/index';
-import { getDailyPostId, setDailyPostId } from './store';
+import { flairDailyPost } from './flair';
+import {
+  getDailyPostId,
+  isFlaired,
+  markFlaired,
+  setDailyPostId,
+} from './store';
 
 export const todayIndex = (): number => dayIndexAt(Date.now());
 
@@ -47,7 +53,22 @@ export const ensureDailyPost = async (
     },
   });
   await setDailyPostId(dayIndex, post.id);
+  if (await flairDailyPost(post.id, dayIndex)) await markFlaired(dayIndex);
   return { id: post.id, created: true };
+};
+
+/** Gives earlier daily posts their story flair, once each (run after an upgrade). */
+export const flairPastDailyPosts = async (): Promise<number> => {
+  let flaired = 0;
+  for (let day = 1; day <= todayIndex(); day++) {
+    const id = await getDailyPostId(day);
+    if (!id || !isT3(id) || (await isFlaired(day))) continue;
+    if (await flairDailyPost(id, day)) {
+      await markFlaired(day);
+      flaired++;
+    }
+  }
+  return flaired;
 };
 
 /** Playtest posts carry `test: true`; they never save progress. */
