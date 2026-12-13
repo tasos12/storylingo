@@ -385,7 +385,9 @@ export const App = () => {
         fraction={fraction}
         lang={session.lang}
       />
-      <div className="flex-1 min-h-0">
+      {/* A flex column, so each screen fills it with flex-1 rather than
+          h-full: iOS 26 WebKit mis-sizes percentage heights in flex items. */}
+      <div className="flex min-h-0 flex-1 flex-col">
         {step === 'warmup' && (
           <Quiz
             key="warmup"

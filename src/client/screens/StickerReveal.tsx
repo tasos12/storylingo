@@ -94,7 +94,7 @@ export const StickerReveal = ({ id, landingSpot, onLanded }: Props) => {
       <span
         className={`absolute inset-0 bg-paper/90 ${flying ? 'fade-out' : 'fade-in-fast'}`}
       />
-      <span className="relative flex h-full flex-col items-center justify-center gap-5 px-6 text-center">
+      <span className="absolute inset-0 flex flex-col items-center justify-center gap-5 px-6 text-center">
         <span
           ref={flyer}
           className="relative block"

@@ -113,10 +113,11 @@ button:focus-visible {
 .flip {
   perspective: 1200px;
 }
+/* Pinned to all four edges instead of height: 100%: iOS 26 WebKit resolved
+   that percentage against the screen, ignoring the card's max-height. */
 .flip-inner {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
   transform-style: preserve-3d;
 }

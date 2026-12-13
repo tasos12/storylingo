@@ -85,7 +85,7 @@ export const Quiz = ({
   };
 
   return (
-    <div className="relative flex h-full flex-col px-4 pb-4">
+    <div className="relative flex min-h-0 flex-1 flex-col px-4 pb-4">
       <SoundToggle className="absolute right-3 top-1 z-10" />
       <p className="px-10 text-center font-serif text-lg italic text-muted">
         {title}
