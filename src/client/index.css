@@ -211,6 +211,81 @@ button:focus-visible {
   color: var(--ink-de);
 }
 
+/* Luggage carousel: bags ride the belt from left to right and wrap around.
+   Each bag's negative delay sets where on the belt it starts. */
+.carousel-belt {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--muted) 0 6px,
+    color-mix(in srgb, var(--muted) 55%, var(--paper)) 6px 8px
+  );
+  animation: belt-roll 0.7s linear infinite;
+}
+@keyframes belt-roll {
+  to {
+    background-position: 8px 0;
+  }
+}
+.carousel-bag {
+  animation-name: bag-ride;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes bag-ride {
+  from {
+    transform: translateX(-24px);
+  }
+  to {
+    transform: translateX(100cqw);
+  }
+}
+.carousel-drop {
+  transform-origin: 50% 100%;
+  animation: bag-drop 0.6s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+@keyframes bag-drop {
+  0% {
+    transform: translateY(-28px);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(0) scale(1.15, 0.8);
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(-3px) scale(0.95, 1.05);
+  }
+  100% {
+    transform: none;
+  }
+}
+/* A paper luggage tag: pointed end with a punched hole. */
+.luggage-tag {
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%);
+  border-radius: 0 6px 6px 0;
+}
+.luggage-tag::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Paused, every bag still shows at its own spot along the belt. */
+  .carousel-belt,
+  .carousel-bag {
+    animation-play-state: paused;
+  }
+  .carousel-drop {
+    animation: none;
+  }
+}
+
 .passport-page {
   background-image: repeating-linear-gradient(
     -18deg,

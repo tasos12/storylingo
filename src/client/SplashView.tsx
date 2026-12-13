@@ -1,12 +1,23 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import type { StickerId } from '../shared/stickers';
-import { LANGS, type Lang, type PreviewWord } from '../shared/types';
+import {
+  LANGS,
+  type DayStats,
+  type Lang,
+  type PreviewWord,
+} from '../shared/types';
+import { LuggageCarousel } from './art/LuggageCarousel';
 import { Stamp } from './art/Passport';
 import { Suitcase } from './art/Suitcase';
 import { genderTextClass, LANG_META } from './meta';
 
 export type SplashData = {
   dayIndex: number;
+  /** Story this chapter belongs to, e.g. "The Storm". */
+  story: string;
+  /** 1-based chapter number within the story; null if unknown. */
+  chapter: number | null;
+  chapterTitle: string;
   scene: { src: string; alt: string } | null;
   words: PreviewWord[];
   streak: number;
@@ -21,6 +32,8 @@ export type SplashData = {
 
 type Props = {
   data: SplashData | null;
+  /** Readers who finished this chapter per language, live. */
+  stats: DayStats;
   onStart: (e: MouseEvent<HTMLButtonElement>) => void;
 };
 
@@ -61,8 +74,12 @@ const useWordFlip = (count: number, first: Lang | null) => {
   };
 };
 
+/** "5. Lightning on the Hill", or just the chapter name when its number is unknown. */
+const chapterLabel = (d: SplashData) =>
+  d.chapter === null ? d.chapterTitle : `${d.chapter}. ${d.chapterTitle}`;
+
 /** Inline feed card: today's scene, a word flipping between languages, one action. */
-export const SplashView = ({ data, onStart }: Props) => {
+export const SplashView = ({ data, stats, onStart }: Props) => {
   const { lang, wordIndex } = useWordFlip(
     data?.words.length ?? 0,
     data?.lang ?? null
@@ -82,23 +99,31 @@ export const SplashView = ({ data, onStart }: Props) => {
       : data.started
         ? 'Pick up where you left off'
         : data.streak > 0
-          ? `${data.streak}-day streak · 5 new words`
-          : '5 new words · 1 story chapter';
+          ? `${data.streak}-day streak, 5 new words`
+          : '5 new words, 1 story chapter';
 
   return (
     <main className="paper flex h-full flex-col overflow-hidden">
+      {/* The scene takes all spare height; the art sits on the word strip, and
+          on tall cards the story tag and stamp get a header band above it. */}
       <div className="relative min-h-[80px] flex-1">
         {data?.scene && (
           <img
             src={data.scene.src}
             alt={data.scene.alt}
-            className="absolute inset-0 h-full w-full object-contain object-top px-4 pt-2"
+            className="absolute inset-0 h-full w-full object-contain object-bottom"
           />
         )}
         {data && (
-          <span className="absolute left-3 top-3 rounded-full bg-pop-soft px-2.5 py-1 text-xs font-extrabold tracking-wider text-pop">
-            DAY {data.dayIndex}
-          </span>
+          <div className="absolute left-3 right-16 top-3 flex">
+            <p
+              className="max-w-full truncate rounded-full bg-pop-soft px-3 py-1 text-sm text-pop"
+              title={`${data.story} - ${chapterLabel(data)}`}
+            >
+              <span className="font-serif font-semibold">{data.story}</span>
+              <span className="font-bold"> - {chapterLabel(data)}</span>
+            </p>
+          </div>
         )}
         {data && data.streak > 0 && (
           <div
@@ -110,28 +135,31 @@ export const SplashView = ({ data, onStart }: Props) => {
         )}
       </div>
 
+      {/* Today's word on one line, below the scene so the picture stays whole. */}
       {word && shown && (
-        <div className="relative z-10 mx-5 -mt-6 rounded-3xl border-2 border-line bg-card px-5 py-3 text-center shadow-[0_6px_0_var(--line)] [@media(max-height:420px)]:py-2">
-          <p
-            key={`${wordIndex}-${lang}`}
-            lang={lang}
-            className={`pop truncate font-serif text-[2.1rem] font-semibold leading-tight [@media(max-height:420px)]:text-[1.7rem] ${genderTextClass(shown.gender)}`}
+        <div className="relative z-10 mx-5 mt-2 flex items-center gap-2.5 rounded-2xl border-2 border-line bg-card px-3 py-1.5 shadow-[0_4px_0_var(--line)]">
+          <span
+            key={`code-${wordIndex}-${lang}`}
+            className={`pop shrink-0 rounded-full px-2 py-0.5 text-[0.65rem] font-extrabold tracking-wider text-card ${PILL_ON[lang]}`}
           >
-            {withArticle(shown)}
+            {LANG_META[lang].code}
+          </span>
+          <p className="min-w-0 truncate">
+            <span
+              key={`${wordIndex}-${lang}`}
+              lang={lang}
+              className={`pop inline-block font-serif text-xl font-semibold leading-tight ${genderTextClass(shown.gender)}`}
+            >
+              {withArticle(shown)}
+            </span>
+            <span className="font-bold text-muted"> = {word.en}</span>
           </p>
-          <p className="font-bold text-muted">{word.en}</p>
-          <div className="mt-2 flex justify-center gap-1.5" aria-hidden="true">
-            {LANGS.map((l) => (
-              <span
-                key={l}
-                className={`rounded-full px-2 py-0.5 text-[0.65rem] font-extrabold tracking-wider ${
-                  l === lang ? `${PILL_ON[l]} text-card` : 'bg-line text-muted'
-                }`}
-              >
-                {LANG_META[l].code}
-              </span>
-            ))}
-          </div>
+        </div>
+      )}
+
+      {data && (
+        <div className="mx-5 mt-4 [@media(max-height:420px)]:mt-3">
+          <LuggageCarousel stats={stats} />
         </div>
       )}
 
