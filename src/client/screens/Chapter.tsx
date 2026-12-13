@@ -8,8 +8,8 @@ import {
 } from 'react';
 import type { ChapterPayload, ChapterSentence } from '../../shared/types';
 import { Suitcase, type Mood } from '../art/Suitcase';
-import { isMuted, playCorrect, playWrong, setMuted } from '../sound';
-import { Button, Hint } from '../ui';
+import { playCorrect, playWrong } from '../sound';
+import { Button, Hint, SoundToggle } from '../ui';
 import { useFitText } from '../useFitText';
 import { useSwipe } from '../useSwipe';
 
@@ -75,7 +75,6 @@ export const Chapter = ({
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [lookups, setLookups] = useState(0);
   const [showEnglish, setShowEnglish] = useState(false);
-  const [muted, setMutedState] = useState(isMuted);
   const [sceneFailed, setSceneFailed] = useState(false);
 
   // Timers must not fire after the screen unmounts.
@@ -185,11 +184,6 @@ export const Chapter = ({
     setShowEnglish(!showEnglish);
   };
 
-  const toggleSound = () => {
-    setMuted(!muted);
-    setMutedState(!muted);
-  };
-
   const renderSentence = (s: ChapterSentence, i: number) =>
     s.segments.map((seg, j) => {
       if (seg.type === 'text') return <span key={j}>{seg.value}</span>;
@@ -237,30 +231,7 @@ export const Chapter = ({
       {flash > 0 && (
         <div key={flash} className="flash-good" aria-hidden="true" />
       )}
-      <button
-        type="button"
-        onClick={toggleSound}
-        aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
-        className="absolute right-3 top-1 z-10 grid h-9 w-9 cursor-pointer place-items-center rounded-full text-muted hover:bg-card"
-      >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M4 9h4l5-4v14l-5-4H4Z" fill="currentColor" stroke="none" />
-          {muted ? (
-            <path d="m16 9 5 6m0-6-5 6" />
-          ) : (
-            <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" />
-          )}
-        </svg>
-      </button>
+      <SoundToggle className="absolute right-3 top-1 z-10" />
 
       <div
         className="flex min-h-0 flex-1 flex-col overflow-hidden px-5 pb-10 [touch-action:pan-y]"

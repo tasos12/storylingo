@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { ChoiceQuestion } from '../../shared/types';
 import { Suitcase } from '../art/Suitcase';
-import { Button, Hint } from '../ui';
+import { playCorrect, playWrong } from '../sound';
+import { Button, Hint, SoundToggle } from '../ui';
 
 export type QuizResult = {
   /** First-attempt outcome per question, keyed by word id. */
@@ -48,6 +49,8 @@ export const Quiz = ({
   const choose = (option: string) => {
     if (picked) return;
     setPicked(option);
+    if (option === q.answer) playCorrect();
+    else playWrong();
     if (!answeredOnce.has(q)) {
       setAnsweredOnce(new Set(answeredOnce).add(q));
       setResult((r) =>
@@ -82,8 +85,9 @@ export const Quiz = ({
   };
 
   return (
-    <div className="flex h-full flex-col px-4 pb-4">
-      <p className="text-center font-serif text-lg italic text-muted">
+    <div className="relative flex h-full flex-col px-4 pb-4">
+      <SoundToggle className="absolute right-3 top-1 z-10" />
+      <p className="px-10 text-center font-serif text-lg italic text-muted">
         {title}
       </p>
 

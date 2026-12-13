@@ -1,6 +1,7 @@
-import type { MouseEvent, ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import type { Gender, Lang } from '../shared/types';
 import { LANG_META } from './meta';
+import { isMuted, setMuted } from './sound';
 
 const GENDER_META: Record<
   Gender,
@@ -148,6 +149,41 @@ export const StepBar = ({
 };
 
 /** Contextual first-time hint; shown only to new players. */
+/** Speaker button that mutes/unmutes every sound effect (the choice is remembered). */
+export const SoundToggle = ({ className = '' }: { className?: string }) => {
+  const [muted, setMutedState] = useState(isMuted);
+  const toggle = () => {
+    setMuted(!muted);
+    setMutedState(!muted);
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+      className={`grid h-9 w-9 cursor-pointer place-items-center rounded-full text-muted hover:bg-card ${className}`}
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 9h4l5-4v14l-5-4H4Z" fill="currentColor" stroke="none" />
+        {muted ? (
+          <path d="m16 9 5 6m0-6-5 6" />
+        ) : (
+          <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" />
+        )}
+      </svg>
+    </button>
+  );
+};
+
 export const Hint = ({ children }: { children: ReactNode }) => (
   <p className="rise mx-auto mt-3 w-fit rounded-full bg-accent-soft px-3 py-1 text-center text-sm font-bold text-accent">
     {children}
