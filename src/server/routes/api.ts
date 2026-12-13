@@ -342,7 +342,7 @@ const setStreakFlair = async (streak: number, lang: Lang) => {
     await reddit.setUserFlair({
       subredditName: context.subredditName,
       username,
-      text: `🔥 ${streak} · ${FLAIR_LABEL[lang]}`,
+      text: `🔥 ${streak}-day streak (${FLAIR_LABEL[lang]})`,
       backgroundColor: '#F4E9D8',
       textColor: 'dark',
     });

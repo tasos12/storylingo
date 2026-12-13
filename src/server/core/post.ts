@@ -42,7 +42,7 @@ export const ensureDailyPost = async (
     return { id: existing, created: false };
 
   const day = contentFor(dayIndex);
-  const title = `Day ${dayIndex} · ${day?.chapterTitle ?? 'A new chapter'} (${dateLabelFor(dayIndex)}) | Learn Spanish, French or German in 4 minutes`;
+  const title = `Day ${dayIndex}: ${day?.chapterTitle ?? 'A new chapter'} (${dateLabelFor(dayIndex)}) | Learn Spanish, French or German in 4 minutes`;
   const post = await reddit.submitCustomPost({
     subredditName: context.subredditName,
     title,
@@ -79,7 +79,7 @@ export const createTestPost = async (dayIndex: number): Promise<string> => {
   const day = contentFor(dayIndex);
   const post = await reddit.submitCustomPost({
     subredditName: context.subredditName,
-    title: `[Test] Chapter ${dayIndex} · ${day?.chapterTitle ?? 'Unknown'}`,
+    title: `[Test] Chapter ${dayIndex}: ${day?.chapterTitle ?? 'Unknown'}`,
     entry: 'default',
     postData: { dayIndex, test: true },
     textFallback: { text: `Playtest post for chapter ${dayIndex}.` },

@@ -53,7 +53,7 @@ export const Learn = ({ cards, showHints, onProgress, onDone }: Props) => {
   return (
     <div className="flex h-full flex-col px-4 pb-4">
       <p className="text-center font-serif text-lg italic text-muted">
-        Today's words · {learned}/{cards.length}
+        Today's words: {learned}/{cards.length}
       </p>
 
       <div className="flip relative mx-auto mt-3 w-full max-w-sm flex-1 min-h-0 max-h-[26rem]">

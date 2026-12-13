@@ -42,7 +42,7 @@ menu.post('/test-chapter', async (c) =>
               required: true,
               defaultValue: ['1'],
               options: DAYS.map((d) => ({
-                label: `Chapter ${d.day} · ${d.chapterTitle}`,
+                label: `Chapter ${d.day}: ${d.chapterTitle}`,
                 value: String(d.day),
               })),
             },

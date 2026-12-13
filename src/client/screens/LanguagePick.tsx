@@ -37,7 +37,7 @@ export const LanguagePick = ({
 }: Props) => (
   <div className="flex h-full flex-col justify-center px-5 py-6">
     <p className="text-center text-xs font-bold uppercase tracking-[0.16em] text-muted">
-      Chapter {dayIndex} · {chapterTitle}
+      Chapter {dayIndex}: {chapterTitle}
     </p>
     <h1 className="mt-2 text-center font-serif text-3xl font-semibold leading-tight">
       Which language will you read it in?

@@ -469,7 +469,7 @@ const MeaningStrip = ({
         <span className="font-serif text-base font-semibold text-pop">
           {lookup.word}
         </span>
-        <span className="text-muted"> · </span>
+        <span className="text-muted"> = </span>
         <span className="font-bold">{lookup.gloss}</span>
       </span>
     ) : (

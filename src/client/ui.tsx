@@ -114,7 +114,7 @@ export const StepBar = ({
     <header className="px-4 pt-3 pb-2">
       <div className="flex items-center justify-between text-xs font-bold uppercase tracking-[0.12em] text-muted">
         <span>
-          {STEP_LABELS[current]} · {currentIndex + 1}/{steps.length}
+          {STEP_LABELS[current]} {currentIndex + 1}/{steps.length}
         </span>
         <span className="rounded-full border border-line px-2 py-0.5 text-accent">
           {LANG_META[lang].code}

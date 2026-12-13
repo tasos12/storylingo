@@ -389,7 +389,7 @@ export const App = () => {
         {step === 'warmup' && (
           <Quiz
             key="warmup"
-            title="Warm-up · words from earlier chapters"
+            title="Warm-up: words from earlier chapters"
             questions={session.warmup}
             requeue={false}
             showHints={false}
@@ -413,7 +413,7 @@ export const App = () => {
         {step === 'practice' && (
           <Quiz
             key="practice"
-            title="Practice · get them all right"
+            title="Practice: get them all right"
             questions={session.practice}
             requeue
             showHints={showHints}

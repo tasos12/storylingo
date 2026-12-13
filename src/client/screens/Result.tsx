@@ -242,7 +242,7 @@ const YouPage = ({
             onClick={() => setAlbumOpen(true)}
             className="mt-1 cursor-pointer text-sm font-bold text-accent underline underline-offset-4"
           >
-            {fresh ? `${stickers.length} of ${total} · ` : ''}Open album →
+            Open album{fresh ? ` (${stickers.length} of ${total})` : ''} →
           </button>
         </div>
       </div>

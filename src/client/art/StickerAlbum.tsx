@@ -63,8 +63,8 @@ export const StickerAlbum = ({ album, earned, fresh, onClose }: Props) => {
   const caption = !picked
     ? 'Tap a sticker to see its name'
     : have.has(picked.id)
-      ? `${STICKERS[picked.id]} · ${picked.story}, chapter ${picked.chapter}`
-      : `Not collected yet · ${picked.story}, chapter ${picked.chapter}`;
+      ? `${STICKERS[picked.id]}: ${picked.story}, chapter ${picked.chapter}`
+      : `Not collected yet: ${picked.story}, chapter ${picked.chapter}`;
 
   return createPortal(
     <div
