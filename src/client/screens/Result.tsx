@@ -33,8 +33,8 @@ type Props = {
   /** True right after finishing (play the stamp and sticker animations). */
   celebrate: boolean;
   subscribed: boolean;
-  /** The player already posted their guess for tomorrow. */
-  commented: boolean;
+  /** Link to the comment the player shared from this post; null before sharing. */
+  sharedLink: string | null;
   subredditName: string | undefined;
   username: string | null;
   avatarUrl: string | null;
@@ -43,7 +43,8 @@ type Props = {
   /** The unplayed chapter to suggest next; null when caught up. */
   nextChapter: NextChapter | null;
   onContinue: () => void;
-  onDiscuss: () => void;
+  onShare: () => void;
+  onViewShared: () => void;
   onSubscribe: () => void;
   onSwitchLang: (lang: Lang) => void;
 };
@@ -308,12 +309,13 @@ const TomorrowPage = ({
   history,
   arcPosition,
   subscribed,
-  commented,
+  sharedLink,
   subredditName,
   readers,
   nextChapter,
   onContinue,
-  onDiscuss,
+  onShare,
+  onViewShared,
   onSubscribe,
   onSwitchLang,
   onBack,
@@ -416,12 +418,19 @@ const TomorrowPage = ({
       )}
 
       <div className="grid grid-cols-1 gap-2.5">
-        {commented ? (
-          <p className="rounded-2xl bg-good-soft px-4 py-3 text-center font-bold text-good">
-            Guess posted. See what others think below the post!
-          </p>
+        {sharedLink ? (
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-good-soft px-4 py-3 font-bold text-good">
+            <span>Result shared ✓</span>
+            <button
+              type="button"
+              onClick={onViewShared}
+              className="cursor-pointer text-sm underline underline-offset-2"
+            >
+              View your comment
+            </button>
+          </div>
         ) : (
-          <Button onClick={onDiscuss}>Comment your guess</Button>
+          <Button onClick={onShare}>Share result</Button>
         )}
         {subredditName && !subscribed && (
           <Button variant="soft" onClick={onSubscribe}>

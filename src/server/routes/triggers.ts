@@ -1,12 +1,20 @@
 import { Hono } from 'hono';
 import type { TriggerResponse } from '@devvit/web/shared';
-import { ensureDailyPost, flairPastDailyPosts } from '../core/post';
+import { ensureDailyPost, flairPastDailyPosts, todayIndex } from '../core/post';
+import { tryPinScoreThread } from '../core/scoreThread';
+import { getDailyPostId } from '../core/store';
 
 export const triggers = new Hono();
 
-/** After a new version is installed: flair the daily posts made before flairs existed. */
+/**
+ * After a new version is installed: flair the daily posts made before flairs
+ * existed, and pin the score comment on today's post if it has none yet
+ * (older posts get theirs when someone first shares a score there).
+ */
 triggers.post('/on-app-upgrade', async (c) => {
   try {
+    const todays = await getDailyPostId(todayIndex());
+    if (todays) await tryPinScoreThread(todays);
     const count = await flairPastDailyPosts();
     return c.json<TriggerResponse>(
       { status: 'success', message: `Flaired ${count} daily posts` },

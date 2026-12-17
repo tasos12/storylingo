@@ -3,6 +3,7 @@ import { isT3 } from '@devvit/web/shared';
 import { dateLabelFor, dayIndexAt } from '../../shared/day';
 import { dayForIndex } from '../../shared/content/index';
 import { flairDailyPost } from './flair';
+import { tryPinScoreThread } from './scoreThread';
 import {
   getDailyPostId,
   isFlaired,
@@ -54,6 +55,7 @@ export const ensureDailyPost = async (
   });
   await setDailyPostId(dayIndex, post.id);
   if (await flairDailyPost(post.id, dayIndex)) await markFlaired(dayIndex);
+  await tryPinScoreThread(post.id);
   return { id: post.id, created: true };
 };
 
@@ -84,5 +86,6 @@ export const createTestPost = async (dayIndex: number): Promise<string> => {
     postData: { dayIndex, test: true },
     textFallback: { text: `Playtest post for chapter ${dayIndex}.` },
   });
+  await tryPinScoreThread(post.id);
   return post.id;
 };

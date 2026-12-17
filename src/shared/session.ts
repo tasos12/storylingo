@@ -11,12 +11,7 @@ import type {
   SessionPayload,
   VocabEntry,
 } from './types.ts';
-
-export const LANG_NAMES: Record<Lang, string> = {
-  es: 'Spanish',
-  fr: 'French',
-  de: 'German',
-};
+import { LANG_NAMES } from './types.ts';
 
 export const ARTICLES: Record<Lang, Partial<Record<Gender, string>>> = {
   es: { m: 'el', f: 'la' },

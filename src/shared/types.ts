@@ -6,6 +6,12 @@ export type Lang = (typeof LANGS)[number];
 export const isLang = (value: unknown): value is Lang =>
   typeof value === 'string' && (LANGS as readonly string[]).includes(value);
 
+export const LANG_NAMES: Record<Lang, string> = {
+  es: 'Spanish',
+  fr: 'French',
+  de: 'German',
+};
+
 export type Gender = 'm' | 'f' | 'n';
 export type PartOfSpeech = 'noun' | 'verb' | 'adj' | 'adv' | 'phrase';
 
@@ -180,6 +186,8 @@ export type InitResponse =
       scene: { src: string; alt: string } | null;
       /** Today's words in every language, for the feed card's word flip. */
       words: PreviewWord[];
+      /** Link to the comment the player shared from this post, if any. */
+      sharedLink: string | null;
     }
   | { type: 'missing'; message: string };
 
@@ -236,7 +244,7 @@ export type NextChapterResponse = { next: NextChapter | null };
 export type EventRequest = {
   journeyId?: string;
   action:
-    | 'comment_cta'
+    | 'share_cta'
     | 'subscribe_cta'
     | 'continue_cta'
     | 'language_switch'
@@ -246,8 +254,14 @@ export type EventRequest = {
 
 export type SubscribeResponse = { subscribed: boolean };
 
-export type CommentRequest = { text: string };
-export type CommentResponse = { posted: boolean; error?: string };
+/** The comment text as the player left it in the share form. */
+export type ShareRequest = { text: string };
+export type ShareResponse = {
+  posted: boolean;
+  /** Link to the player's new comment. */
+  link?: string;
+  error?: string;
+};
 
-/** Longest guess a player can post from the result card. */
-export const MAX_GUESS_LENGTH = 500;
+/** Longest comment a player can share from the result card. */
+export const MAX_SHARE_LENGTH = 1000;

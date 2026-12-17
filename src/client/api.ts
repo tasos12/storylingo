@@ -1,5 +1,4 @@
 import type {
-  CommentResponse,
   CompleteRequest,
   CompleteResponse,
   EventRequest,
@@ -8,6 +7,8 @@ import type {
   LanguageResponse,
   NextChapterResponse,
   ProgressRequest,
+  ShareRequest,
+  ShareResponse,
   StartResponse,
   SubscribeResponse,
 } from '../shared/types';
@@ -75,8 +76,22 @@ export const fetchNextChapter = async (): Promise<NextChapterResponse> => {
   const data: NextChapterResponse = await res.json();
   return data;
 };
-export const postComment = (text: string) =>
-  post<CommentResponse>('/api/comment', { text });
+/** Posts the player's result from their account; errors come back in the body. */
+export const shareResult = async (
+  body: ShareRequest
+): Promise<ShareResponse> => {
+  const res = await fetch('/api/share', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  try {
+    const data: ShareResponse = await res.json();
+    return data;
+  } catch {
+    return { posted: false, error: `Server replied ${res.status}` };
+  }
+};
 
 /** Fire-and-forget analytics; never blocks the UI. */
 export const trackEvent = (body: EventRequest) => {

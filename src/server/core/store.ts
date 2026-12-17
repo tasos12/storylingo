@@ -29,6 +29,9 @@ const keys = {
   dailyPost: (day: number) => `day:${day}:post`,
   flaired: (day: number) => `day:${day}:flaired`,
   avatar: (uid: string) => `user:${uid}:avatar`,
+  scoreThread: (postId: string) => `post:${postId}:scoreThread`,
+  scoreThreadClaim: (postId: string) => `post:${postId}:scoreThreadClaim`,
+  shared: (uid: string, postId: string) => `user:${uid}:shared:${postId}`,
 };
 
 const toInt = (v: string | undefined, fallback: number) => {
@@ -197,4 +200,62 @@ export const addHistory = async (
     String(day),
     encodeHistory(lang, daily)
   );
+};
+
+/** Id of the pinned comment that collects score replies on a post. */
+export const getScoreThreadId = async (
+  postId: string
+): Promise<string | undefined> => redis.get(keys.scoreThread(postId));
+export const setScoreThreadId = async (
+  postId: string,
+  commentId: string
+): Promise<void> => {
+  await redis.set(keys.scoreThread(postId), commentId);
+};
+
+const CLAIM_MS = 30_000;
+/** Lets one request create a post's pinned comment; the claim expires on its own. */
+export const claimScoreThread = async (postId: string): Promise<boolean> =>
+  Boolean(
+    await redis.set(keys.scoreThreadClaim(postId), '1', {
+      nx: true,
+      expiration: new Date(Date.now() + CLAIM_MS),
+    })
+  );
+export const releaseScoreThread = async (postId: string): Promise<void> => {
+  await redis.del(keys.scoreThreadClaim(postId));
+};
+
+const SHARE_PENDING = 'pending';
+/** Link to the player's shared comment on a post; null while none (or one is still posting). */
+export const getSharedLink = async (
+  uid: string,
+  postId: string
+): Promise<string | null> => {
+  const raw = await redis.get(keys.shared(uid, postId));
+  return raw && raw !== SHARE_PENDING ? raw : null;
+};
+/** Reserves the player's one share per post, so a double tap can't post twice. */
+export const claimShare = async (
+  uid: string,
+  postId: string
+): Promise<boolean> =>
+  Boolean(
+    await redis.set(keys.shared(uid, postId), SHARE_PENDING, {
+      nx: true,
+      expiration: new Date(Date.now() + CLAIM_MS),
+    })
+  );
+export const saveSharedLink = async (
+  uid: string,
+  postId: string,
+  link: string
+): Promise<void> => {
+  await redis.set(keys.shared(uid, postId), link);
+};
+export const releaseShare = async (
+  uid: string,
+  postId: string
+): Promise<void> => {
+  await redis.del(keys.shared(uid, postId));
 };

@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono';
-import { context, realtime, reddit } from '@devvit/web/server';
+import { context, realtime, reddit, type Comment } from '@devvit/web/server';
+import { isT3 } from '@devvit/web/shared';
 import { dateLabelFor } from '../../shared/day';
 import { readersChannel, type ReadersMessage } from '../../shared/live';
 import {
@@ -18,12 +19,11 @@ import {
   review,
 } from '../../shared/progress';
 import { nextChapterCandidates } from '../../shared/next';
+import { commentUrl } from '../../shared/share';
 import { buildSession } from '../../shared/session';
 import {
   isLang,
-  MAX_GUESS_LENGTH,
-  type CommentRequest,
-  type CommentResponse,
+  MAX_SHARE_LENGTH,
   type CompleteRequest,
   type CompleteResponse,
   type DayContent,
@@ -40,6 +40,8 @@ import {
   type ProgressRequest,
   type ResultSummary,
   type SessionPayload,
+  type ShareRequest,
+  type ShareResponse,
   type StartResponse,
   type SubscribeResponse,
 } from '../../shared/types';
@@ -57,6 +59,7 @@ import {
   journeyProgress,
   startJourney,
 } from '../core/journey';
+import { getOrCreateScoreThread } from '../core/scoreThread';
 import {
   bumpStats,
   cacheAvatar,
@@ -69,10 +72,14 @@ import {
   getStep,
   getHistory,
   addHistory,
+  claimShare,
+  getSharedLink,
   isSubscribed,
   markSubscribed,
+  releaseShare,
   saveProfile,
   saveResult,
+  saveSharedLink,
   saveSrs,
   setStep,
 } from '../core/store';
@@ -154,18 +161,26 @@ const initHandler = async (c: Context) => {
 
   const uid = context.userId;
   const test = isTestPost();
-  const [profile, finishedToday, step, result, subscribed, history, avatarUrl] =
-    await Promise.all([
-      uid ? getProfile(uid) : Promise.resolve(emptyProfile()),
-      getStats(dayIndex),
-      uid && !test
-        ? getStep(uid, dayIndex)
-        : Promise.resolve('warmup' as const),
-      uid && !test ? getResult(uid, dayIndex) : Promise.resolve(null),
-      uid ? isSubscribed(uid) : Promise.resolve(false),
-      uid ? getHistory(uid) : Promise.resolve<HistoryEntry[]>([]),
-      avatarFor(uid, context.username),
-    ]);
+  const postId = context.postId;
+  const [
+    profile,
+    finishedToday,
+    step,
+    result,
+    subscribed,
+    history,
+    avatarUrl,
+    sharedLink,
+  ] = await Promise.all([
+    uid ? getProfile(uid) : Promise.resolve(emptyProfile()),
+    getStats(dayIndex),
+    uid && !test ? getStep(uid, dayIndex) : Promise.resolve('warmup' as const),
+    uid && !test ? getResult(uid, dayIndex) : Promise.resolve(null),
+    uid ? isSubscribed(uid) : Promise.resolve(false),
+    uid ? getHistory(uid) : Promise.resolve<HistoryEntry[]>([]),
+    avatarFor(uid, context.username),
+    uid && postId ? getSharedLink(uid, postId) : Promise.resolve(null),
+  ]);
   const session = profile.lang
     ? await sessionFor(uid, day, profile.lang, today)
     : null;
@@ -194,6 +209,7 @@ const initHandler = async (c: Context) => {
       ? { src: `/scenes/${day.scene}`, alt: day.sceneAlt ?? '' }
       : null,
     words: day.vocab.map(({ en, es, fr, de }) => ({ en, es, fr, de })),
+    sharedLink: sharedLink ? commentUrl(sharedLink) : null,
   });
 };
 
@@ -419,29 +435,66 @@ api.post('/subscribe', async (c) => {
   }
 });
 
-/** Posts the player's guess for tomorrow as a comment from their own account. */
-api.post('/comment', async (c) => {
-  const { text } = await c.req.json<CommentRequest>();
-  const guess = typeof text === 'string' ? text.trim() : '';
-  const { postId } = context;
-  if (!postId || !context.userId) {
-    return c.json<CommentResponse>(
-      { posted: false, error: 'Log in to comment' },
+/**
+ * Posts the player's share from their own account, only when they tap
+ * Share: whatever text they left in the form (prefilled with their score),
+ * always as a reply to the pinned score comment.
+ */
+api.post('/share', async (c) => {
+  const body = await c.req.json<ShareRequest>();
+  const text = typeof body.text === 'string' ? body.text.trim() : '';
+  const { postId, userId } = context;
+  if (!isT3(postId) || !userId) {
+    return c.json<ShareResponse>(
+      { posted: false, error: 'Log in to share' },
       401
     );
   }
-  if (!guess || guess.length > MAX_GUESS_LENGTH) {
-    return c.json<CommentResponse>(
-      { posted: false, error: 'Write a short guess' },
+  if (!text || text.length > MAX_SHARE_LENGTH) {
+    return c.json<ShareResponse>(
+      {
+        posted: false,
+        error: `Write something under ${MAX_SHARE_LENGTH} characters`,
+      },
       400
     );
   }
+  // Playtest posts save no result, so only real posts check for one.
+  if (!isTestPost() && !(await getResult(userId, dayIndexForPost()))) {
+    return c.json<ShareResponse>(
+      { posted: false, error: 'Finish the chapter first' },
+      400
+    );
+  }
+  if (!(await claimShare(userId, postId))) {
+    return c.json<ShareResponse>(
+      { posted: false, error: 'Already shared' },
+      409
+    );
+  }
+  let thread: Comment;
   try {
-    await reddit.submitComment({ id: postId, text: guess, runAs: 'USER' });
-    return c.json<CommentResponse>({ posted: true });
+    thread = await getOrCreateScoreThread(postId);
   } catch (error) {
-    console.error('comment failed', error);
-    return c.json<CommentResponse>(
+    // Never post a score anywhere but under the pinned comment.
+    console.error('score comment not pinned', error);
+    await releaseShare(userId, postId);
+    return c.json<ShareResponse>(
+      { posted: false, error: 'Sharing is unavailable on this post right now' },
+      503
+    );
+  }
+  try {
+    const comment = await thread.reply({ text, runAs: 'USER' });
+    await saveSharedLink(userId, postId, comment.permalink);
+    return c.json<ShareResponse>({
+      posted: true,
+      link: commentUrl(comment.permalink),
+    });
+  } catch (error) {
+    console.error('share failed', error);
+    await releaseShare(userId, postId);
+    return c.json<ShareResponse>(
       { posted: false, error: 'Could not post your comment' },
       500
     );

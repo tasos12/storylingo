@@ -13,6 +13,7 @@ import {
 import { createRoot } from 'react-dom/client';
 import {
   context,
+  navigateTo,
   navigateToPost,
   showForm,
   showToast,
@@ -28,16 +29,17 @@ import type {
   ResultSummary,
   SessionPayload,
 } from '../shared/types';
-import { MAX_GUESS_LENGTH } from '../shared/types';
+import { MAX_SHARE_LENGTH } from '../shared/types';
 import { emptyStats, maxStats, totalReaders } from '../shared/live';
+import { scoreLine } from '../shared/share';
 import { useLiveReaders } from './useLiveReaders';
 import {
   chooseLanguage,
   completeDay,
-  postComment,
   fetchInit,
   fetchNextChapter,
   sendProgress,
+  shareResult,
   startJourney,
   subscribe,
   trackEvent,
@@ -87,7 +89,7 @@ export const App = () => {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [stickers, setStickers] = useState<StickerId[]>([]);
   const [celebrate, setCelebrate] = useState(false);
-  const [commented, setCommented] = useState(false);
+  const [sharedLink, setSharedLink] = useState<string | null>(null);
   const [nextChapter, setNextChapter] = useState<NextChapter | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -128,6 +130,7 @@ export const App = () => {
         setSubscribed(data.subscribed);
         setHistory(data.history);
         setStickers(data.stickers);
+        setSharedLink(data.sharedLink);
         setLangTheme(data.profile.lang);
         if (data.result) {
           setResult(data.result);
@@ -273,36 +276,59 @@ export const App = () => {
     }
   };
 
-  const discuss = async () => {
-    trackEvent({
-      action: 'comment_cta',
-      ...(journeyId.current ? { journeyId: journeyId.current } : {}),
+  /**
+   * Opens the share form prefilled with the player's score. Whatever text
+   * they leave there is posted from their account as a reply to the pinned
+   * score comment on this post.
+   */
+  const share = async () => {
+    if (!init || !result) return;
+    const lang = profile?.lang;
+    if (!init.username || !lang) {
+      showToast('Log in to share your result');
+      return;
+    }
+    const score = scoreLine({
+      dayIndex: init.dayIndex,
+      lang,
+      wordsToday: result.wordsToday,
+      accuracy: result.accuracy,
+      streak: result.streak,
     });
     const form = await showForm({
-      title: 'Your guess for tomorrow',
-      description: result?.teaser ?? 'What happens next?',
+      title: 'Share your result',
+      description: `Posts from u/${init.username} as a reply to the pinned comment on this post. Edit it as you like, maybe with your guess for tomorrow.`,
       acceptLabel: 'Post comment',
       fields: [
         {
           type: 'paragraph',
-          name: 'guess',
-          label: 'What happens next?',
+          name: 'text',
+          label: 'Your comment',
+          defaultValue: score,
           required: true,
         },
       ],
     });
     if (form.action !== 'SUBMITTED') return;
-    const text = String(form.values.guess ?? '').trim();
+    const text = String(form.values.text ?? '').trim();
     if (!text) return;
-    if (text.length > MAX_GUESS_LENGTH) {
-      showToast(`Keep it under ${MAX_GUESS_LENGTH} characters`);
+    if (text.length > MAX_SHARE_LENGTH) {
+      showToast(`Keep it under ${MAX_SHARE_LENGTH} characters`);
       return;
     }
+    trackEvent({
+      action: 'share_cta',
+      detail: text === score ? 'score' : 'edited',
+      ...(journeyId.current ? { journeyId: journeyId.current } : {}),
+    });
     try {
-      const res = await postComment(text);
-      if (!res.posted) throw new Error(res.error ?? 'not posted');
-      setCommented(true);
-      showToast('Your guess is in the comments!');
+      const res = await shareResult({ text });
+      if (!res.posted || !res.link) {
+        showToast(res.error ?? "Couldn't post your comment. Try again.");
+        return;
+      }
+      setSharedLink(res.link);
+      showToast('Result shared!');
     } catch {
       showToast("Couldn't post your comment. Try again.");
     }
@@ -405,14 +431,17 @@ export const App = () => {
           arcPosition={init.arcPosition}
           celebrate={celebrate}
           subscribed={subscribed}
-          commented={commented}
+          sharedLink={sharedLink}
           subredditName={context.subredditName}
           username={init.username}
           avatarUrl={init.avatarUrl}
           readers={readers}
           nextChapter={nextChapter}
           onContinue={continueReading}
-          onDiscuss={() => void discuss()}
+          onShare={() => void share()}
+          onViewShared={() => {
+            if (sharedLink) navigateTo(sharedLink);
+          }}
           onSubscribe={join}
           onSwitchLang={switchLanguage}
         />
